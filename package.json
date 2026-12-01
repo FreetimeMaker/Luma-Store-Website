@@ -33,7 +33,6 @@
         "prettier": "^3.10.1",
         "prettier-plugin-markdown-compact-tables": "^1.0.0",
         "prettier-plugin-sql": "^0.20.0",
-        "supabase": "^3.4.0",
         "tailwindcss": "^4.3.5",
         "typescript": "^7.0.2"
     }

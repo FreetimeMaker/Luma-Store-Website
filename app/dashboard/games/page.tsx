@@ -10,6 +10,7 @@ import {
     type GameInput,
     type GameStatus,
 } from '@/lib/luma/games'
+import GameServices from './GameServices'
 
 const emptyGame: GameInput = {
     title: '',
@@ -568,6 +569,9 @@ export default function DashboardGamesPage() {
                                     </Link>
                                 )}
                         </form>
+                        {editingId && (
+                            <GameServices key={editingId} gameId={editingId} />
+                        )}
                     </section>
                 </div>
             )}

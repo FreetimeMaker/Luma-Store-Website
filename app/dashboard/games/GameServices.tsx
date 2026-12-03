@@ -7,7 +7,11 @@ const features = [
     ['achievements', 'Achievements', 'Player unlocks'],
     ['saves', 'Cloud saves', 'Player save slots'],
     ['economy', 'Game economy', 'Currency transactions'],
-    ['analytics', 'Analytics', 'Recorded events'],
+    [
+        'analytics',
+        'Anonymous analytics',
+        'Total events, not individual players',
+    ],
     ['notifications', 'Notifications', 'In-game messages'],
     ['live_ops', 'Live Ops', 'Configured events'],
     ['auth', 'Player auth', 'Linked player accounts'],
@@ -26,7 +30,7 @@ export default function GameServices({ gameId }: { gameId: string }) {
         async function load() {
             try {
                 const { data, error } = await createClient().rpc(
-                    'browser_game_service_counts',
+                    'game_service_counts',
                     { target_game_id: gameId }
                 )
                 if (error || !data?.length)
@@ -47,8 +51,7 @@ export default function GameServices({ gameId }: { gameId: string }) {
             <h3 className="text-lg font-semibold text-white">Game services</h3>
             <p className="text-sm text-slate-400">
                 Overview for this game. These counts reflect records written by
-                a trusted backend; the embedded game is not connected
-                automatically.
+                a trusted backend; games are not connected automatically.
             </p>
             {!result ? (
                 <p role="status" className="text-sm text-slate-400">

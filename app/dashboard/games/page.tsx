@@ -5,8 +5,11 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import {
     GAME_CATEGORIES,
+    GAME_PLATFORMS,
+    GAME_PLATFORM_LABELS,
     validateGameInput,
-    type BrowserGame,
+    type Game,
+    type GamePlatform,
     type GameInput,
     type GameStatus,
 } from '@/lib/luma/games'
@@ -17,7 +20,9 @@ const emptyGame: GameInput = {
     description: '',
     instructions: '',
     category: 'arcade',
-    play_url: '',
+    platform: 'browser',
+    play_url: null,
+    download_url: null,
     cover_url: null,
     source_url: null,
     status: 'draft',
@@ -25,7 +30,7 @@ const emptyGame: GameInput = {
 
 export default function DashboardGamesPage() {
     const [userId, setUserId] = useState<string | null>(null)
-    const [games, setGames] = useState<BrowserGame[]>([])
+    const [games, setGames] = useState<Game[]>([])
     const [loading, setLoading] = useState(true)
     const [loadError, setLoadError] = useState<string | null>(null)
     const [attempt, setAttempt] = useState(0)
@@ -58,12 +63,12 @@ export default function DashboardGamesPage() {
                 if (error) throw error
                 setUserId(user.id)
                 const result = await supabase
-                    .from('browser_games')
+                    .from('games')
                     .select('*')
                     .eq('developer_id', user.id)
                     .order('updated_at', { ascending: false })
                 if (result.error) throw result.error
-                if (!cancelled) setGames((result.data ?? []) as BrowserGame[])
+                if (!cancelled) setGames((result.data ?? []) as Game[])
             } catch {
                 if (!cancelled)
                     setLoadError(
@@ -79,7 +84,7 @@ export default function DashboardGamesPage() {
         }
     }, [attempt])
 
-    function edit(game: BrowserGame | null) {
+    function edit(game: Game | null) {
         setEditingId(game?.id ?? null)
         setForm(
             game
@@ -88,7 +93,9 @@ export default function DashboardGamesPage() {
                       description: game.description,
                       instructions: game.instructions,
                       category: game.category,
+                      platform: game.platform,
                       play_url: game.play_url,
+                      download_url: game.download_url,
                       cover_url: game.cover_url,
                       source_url: game.source_url,
                       status: game.status,
@@ -116,7 +123,14 @@ export default function DashboardGamesPage() {
         setSaveError(null)
         setMessage(null)
         const validated = validateGameInput(
-            { ...form, status, ...(editingId ? { id: editingId } : {}) },
+            {
+                ...form,
+                play_url: form.platform === 'browser' ? form.play_url : null,
+                download_url:
+                    form.platform === 'browser' ? null : form.download_url,
+                status,
+                ...(editingId ? { id: editingId } : {}),
+            },
             window.location.origin
         )
         if (!validated.success) {
@@ -159,7 +173,7 @@ export default function DashboardGamesPage() {
                         : 'Your game could not be saved.'
                 )
             }
-            const game = body.game as BrowserGame | undefined
+            const game = body.game as Game | undefined
             if (!game?.id)
                 throw new Error(
                     'The server did not confirm the saved game. Reload your games before trying again.'
@@ -174,15 +188,17 @@ export default function DashboardGamesPage() {
                 description: game.description,
                 instructions: game.instructions,
                 category: game.category,
+                platform: game.platform,
                 play_url: game.play_url,
+                download_url: game.download_url,
                 cover_url: game.cover_url,
                 source_url: game.source_url,
                 status: game.status,
             })
             setMessage(
                 game.status === 'published'
-                    ? 'Game published. Anyone can now find and play it from the public games list.'
-                    : 'Draft saved. This game is not publicly playable on Luma Store.'
+                    ? 'Game published. Anyone can now find it in the public games list.'
+                    : 'Draft saved. This game is not listed publicly on Luma Store.'
             )
         } catch (error) {
             setSaveError(
@@ -197,7 +213,14 @@ export default function DashboardGamesPage() {
 
     const fields = [
         ['title', 'Title', 'text', 120],
-        ['play_url', 'Play URL (external HTTPS)', 'url', 2048],
+        form.platform === 'browser'
+            ? (['play_url', 'Play URL (external HTTPS)', 'url', 2048] as const)
+            : ([
+                  'download_url',
+                  'Download URL (required to publish)',
+                  'url',
+                  2048,
+              ] as const),
         ['cover_url', 'Cover image URL (optional HTTPS)', 'url', 2048],
         ['source_url', 'Source code URL (optional HTTPS)', 'url', 2048],
     ] as const
@@ -211,14 +234,12 @@ export default function DashboardGamesPage() {
             <header>
                 <p className="ui-eyebrow mb-3">Developer dashboard</p>
                 <h1 className="text-3xl font-semibold text-white">
-                    Your browser games
+                    Your games
                 </h1>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">
-                    Host your game on an external public HTTPS service that
-                    permits iframe embedding. Add its play URL here; ZIP uploads
-                    are not supported. Our sandbox may limit storage and other
-                    game features, so test compatibility with a sandbox that
-                    does not allow same-origin access.
+                    Publish browser, mobile, and desktop games. Use a public
+                    HTTPS play URL for browser games or a download URL for
+                    mobile and desktop games. Files are hosted externally.
                 </p>
             </header>
             {loading ? (
@@ -244,8 +265,8 @@ export default function DashboardGamesPage() {
                         Sign in to manage games
                     </h2>
                     <p className="text-sm leading-6 text-slate-400">
-                        Developer features require an account. Public games can
-                        be played without signing in. Read our{' '}
+                        Developer features require an account. Published games
+                        can be browsed without signing in. Read our{' '}
                         <Link href="/privacy" className="text-indigo-300">
                             privacy policy
                         </Link>{' '}
@@ -286,7 +307,13 @@ export default function DashboardGamesPage() {
                                             {game.title}
                                         </h3>
                                         <p className="mt-1 text-xs capitalize text-slate-400">
-                                            {game.status} · {game.category}
+                                            {game.status} ·{' '}
+                                            {
+                                                GAME_PLATFORM_LABELS[
+                                                    game.platform
+                                                ]
+                                            }{' '}
+                                            · {game.category}
                                         </p>
                                         <div className="mt-3 flex flex-wrap gap-4 text-sm">
                                             <button
@@ -344,6 +371,57 @@ export default function DashboardGamesPage() {
                                 disabled={saving}
                                 className="space-y-5 disabled:opacity-60"
                             >
+                                <div>
+                                    <label
+                                        htmlFor="game-platform"
+                                        className="mb-2 block text-sm text-slate-300"
+                                    >
+                                        Platform
+                                    </label>
+                                    <select
+                                        id="game-platform"
+                                        value={form.platform}
+                                        onChange={(event) =>
+                                            field(
+                                                'platform',
+                                                event.target
+                                                    .value as GamePlatform
+                                            )
+                                        }
+                                        aria-invalid={!!errors.platform}
+                                        aria-describedby={
+                                            errors.platform
+                                                ? 'error-platform'
+                                                : 'game-platform-hint'
+                                        }
+                                        className="glass-input w-full"
+                                    >
+                                        {GAME_PLATFORMS.map((platform) => (
+                                            <option
+                                                key={platform}
+                                                value={platform}
+                                            >
+                                                {GAME_PLATFORM_LABELS[platform]}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <p
+                                        id="game-platform-hint"
+                                        className="mt-2 text-sm text-slate-400"
+                                    >
+                                        {form.platform === 'browser'
+                                            ? 'The host must allow iframe embedding. Test with a sandbox that blocks same-origin access.'
+                                            : 'Link to a public HTTPS download or store page. Drafts can be saved without a link.'}
+                                    </p>
+                                    {errors.platform && (
+                                        <p
+                                            id="error-platform"
+                                            className="mt-2 text-sm text-rose-200"
+                                        >
+                                            {errors.platform}
+                                        </p>
+                                    )}
+                                </div>
                                 {fields.map(
                                     ([name, label, type, maxLength]) => (
                                         <div key={name}>

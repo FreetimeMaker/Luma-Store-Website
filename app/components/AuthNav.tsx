@@ -146,7 +146,7 @@ export default function AuthNav() {
             <Link
                 href="/games"
                 className="nav-tab md:hidden"
-                aria-label="Play browser games"
+                aria-label="Browse games"
             >
                 Games
             </Link>

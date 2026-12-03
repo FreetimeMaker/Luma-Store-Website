@@ -3,15 +3,21 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { GAME_CATEGORIES, type BrowserGame } from '@/lib/luma/games'
+import {
+    GAME_CATEGORIES,
+    GAME_PLATFORMS,
+    GAME_PLATFORM_LABELS,
+    type Game,
+} from '@/lib/luma/games'
 
 export default function GamesPage() {
-    const [games, setGames] = useState<BrowserGame[]>([])
+    const [games, setGames] = useState<Game[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [attempt, setAttempt] = useState(0)
     const [search, setSearch] = useState('')
     const [category, setCategory] = useState('all')
+    const [platform, setPlatform] = useState('all')
 
     useEffect(() => {
         let cancelled = false
@@ -20,12 +26,12 @@ export default function GamesPage() {
             setError(null)
             try {
                 const { data, error } = await createClient()
-                    .from('browser_games')
+                    .from('games')
                     .select('*')
                     .eq('status', 'published')
                     .order('created_at', { ascending: false })
                 if (error) throw error
-                if (!cancelled) setGames((data ?? []) as BrowserGame[])
+                if (!cancelled) setGames((data ?? []) as Game[])
             } catch {
                 if (!cancelled)
                     setError('Games could not be loaded. Please try again.')
@@ -44,11 +50,12 @@ export default function GamesPage() {
             games.filter(
                 (game) =>
                     (category === 'all' || game.category === category) &&
+                    (platform === 'all' || game.platform === platform) &&
                     `${game.title} ${game.description}`
                         .toLowerCase()
                         .includes(search.trim().toLowerCase())
             ),
-        [games, search, category]
+        [games, search, category, platform]
     )
 
     return (
@@ -60,14 +67,14 @@ export default function GamesPage() {
                 ← Back to store
             </Link>
             <header className="glass-panel p-6 sm:p-8">
-                <p className="ui-eyebrow mb-3">Play in your browser</p>
+                <p className="ui-eyebrow mb-3">Browser · Mobile · Desktop</p>
                 <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                    Browser games
+                    Games
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
-                    Discover developer-published games. No account is needed to
-                    play. You choose when to connect to each game’s external
-                    host.
+                    Discover games published by developers. Play in your browser
+                    or visit the developer’s download page for mobile and
+                    desktop.
                 </p>
                 <Link
                     href="/dashboard/games"
@@ -76,7 +83,7 @@ export default function GamesPage() {
                     Publish your game
                 </Link>
             </header>
-            <div className="grid gap-4 sm:grid-cols-[1fr_14rem]">
+            <div className="grid gap-4 sm:grid-cols-[1fr_12rem_12rem]">
                 <label className="space-y-2 text-sm text-slate-300">
                     Search games
                     <input
@@ -98,6 +105,21 @@ export default function GamesPage() {
                         {GAME_CATEGORIES.map((value) => (
                             <option key={value} value={value}>
                                 {value.charAt(0).toUpperCase() + value.slice(1)}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="space-y-2 text-sm text-slate-300">
+                    Platform
+                    <select
+                        value={platform}
+                        onChange={(event) => setPlatform(event.target.value)}
+                        className="glass-input w-full"
+                    >
+                        <option value="all">All platforms</option>
+                        {GAME_PLATFORMS.map((value) => (
+                            <option key={value} value={value}>
+                                {GAME_PLATFORM_LABELS[value]}
                             </option>
                         ))}
                     </select>
@@ -129,14 +151,15 @@ export default function GamesPage() {
                     </h2>
                     <p className="mt-2">
                         {games.length
-                            ? 'Try another search or category.'
-                            : 'Check back soon or publish your own browser game.'}
+                            ? 'Try another search or change the filters.'
+                            : 'Check back soon or publish your own game.'}
                     </p>
                     {games.length > 0 && (
                         <button
                             onClick={() => {
                                 setSearch('')
                                 setCategory('all')
+                                setPlatform('all')
                             }}
                             className="ui-button-secondary mt-4"
                         >
@@ -177,6 +200,7 @@ export default function GamesPage() {
                             </div>
                             <div className="space-y-3 p-5">
                                 <p className="text-xs font-medium capitalize text-indigo-300">
+                                    {GAME_PLATFORM_LABELS[game.platform]} ·{' '}
                                     {game.category}
                                 </p>
                                 <h2 className="break-words text-xl font-semibold text-white group-hover:text-indigo-200">
@@ -186,7 +210,9 @@ export default function GamesPage() {
                                     {game.description}
                                 </p>
                                 <span className="inline-flex text-sm font-medium text-indigo-300">
-                                    Play game →
+                                    {game.platform === 'browser'
+                                        ? 'Play game →'
+                                        : 'View download →'}
                                 </span>
                             </div>
                         </Link>

@@ -8,14 +8,23 @@ export const GAME_CATEGORIES = [
 ] as const
 export type GameCategory = (typeof GAME_CATEGORIES)[number]
 export type GameStatus = 'draft' | 'published'
-export type BrowserGame = {
+export const GAME_PLATFORMS = ['browser', 'mobile', 'desktop'] as const
+export type GamePlatform = (typeof GAME_PLATFORMS)[number]
+export const GAME_PLATFORM_LABELS: Record<GamePlatform, string> = {
+    browser: 'Browser',
+    mobile: 'Mobile',
+    desktop: 'Desktop',
+}
+export type Game = {
     id: string
     developer_id: string
     title: string
     description: string
     instructions: string
     category: GameCategory
-    play_url: string
+    platform: GamePlatform
+    play_url: string | null
+    download_url: string | null
     cover_url: string | null
     source_url: string | null
     status: GameStatus
@@ -23,12 +32,14 @@ export type BrowserGame = {
     updated_at: string
 }
 export type GameInput = Pick<
-    BrowserGame,
+    Game,
     | 'title'
     | 'description'
     | 'instructions'
     | 'category'
+    | 'platform'
     | 'play_url'
+    | 'download_url'
     | 'cover_url'
     | 'source_url'
     | 'status'
@@ -112,7 +123,9 @@ export function validateGameInput(
         'description',
         'instructions',
         'category',
+        'platform',
         'play_url',
+        'download_url',
         'cover_url',
         'source_url',
         'status',
@@ -134,16 +147,27 @@ export function validateGameInput(
         errors.category = 'Invalid category.'
     if (raw.status !== 'draft' && raw.status !== 'published')
         errors.status = 'Expected draft or published.'
-    const play_url = validateGameUrl(raw.play_url, requestOrigin)
-    if (!play_url)
-        errors.play_url =
-            'Expected an external public HTTPS URL without credentials or a custom port.'
+    const platform = raw.platform === undefined ? 'browser' : raw.platform
+    if (!GAME_PLATFORMS.includes(platform as GamePlatform))
+        errors.platform = 'Invalid platform.'
     const optionalUrl = (key: string) => {
         if (raw[key] === undefined || raw[key] === null || raw[key] === '')
             return null
         const value = validateGameUrl(raw[key], requestOrigin)
         if (!value) errors[key] = 'Expected a public HTTPS URL or null.'
         return value
+    }
+    const play_url = optionalUrl('play_url')
+    const download_url = optionalUrl('download_url')
+    if (platform === 'browser') {
+        if (!play_url) errors.play_url = 'A public HTTPS play URL is required.'
+        if (download_url)
+            errors.download_url = 'Browser games use a play URL only.'
+    } else if (platform === 'mobile' || platform === 'desktop') {
+        if (play_url) errors.play_url = 'Native games use a download URL only.'
+        if (raw.status === 'published' && !download_url)
+            errors.download_url =
+                'A public HTTPS download URL is required to publish.'
     }
     const cover_url = optionalUrl('cover_url')
     const source_url = optionalUrl('source_url')
@@ -156,7 +180,9 @@ export function validateGameInput(
             description,
             instructions,
             category: raw.category as GameCategory,
-            play_url: play_url!,
+            platform: platform as GamePlatform,
+            play_url,
+            download_url,
             cover_url,
             source_url,
             status: raw.status as GameStatus,

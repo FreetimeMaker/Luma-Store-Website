@@ -69,14 +69,16 @@ export async function POST(request: Request) {
         // Never upsert: updates must match both id and verified owner, without changing ownership.
         const query = id
             ? supabase
-                  .from('browser_games')
+                  .from('games')
                   .update(fields)
                   .eq('id', id)
                   .eq('developer_id', auth.user.id)
             : supabase
-                  .from('browser_games')
+                  .from('games')
                   .insert({ ...fields, developer_id: auth.user.id })
-        const { data, error } = await query.select(columns).maybeSingle()
+        const { data, error } = await query
+            .select(`${columns},platform,download_url`)
+            .maybeSingle()
         if (error) throw error
         if (!data)
             return NextResponse.json(

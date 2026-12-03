@@ -11,9 +11,11 @@ Standalone developer dashboard for submitting and managing open-source Android a
 
 The dashboard includes Fastlane metadata import, current F-Droid categories, app update resubmission, developer verification, and submission status/timeline.
 
-## Browser game services
+## Game platforms and services
 
 Apply the migrations in `supabase/migrations` in order before deploying the Games dashboard. Open **Developer Dashboard → Games** and edit a saved game to view its service counts.
+
+The `public.games` catalog supports `browser`, `mobile`, and `desktop` (one platform per record). Existing games remain browser games. Browser games require a `play_url`; published mobile and desktop games instead require a public HTTPS `download_url`. Choose the platform when creating or editing a game in the dashboard. The public catalog lists published games across all platforms and links to external download pages for mobile and desktop titles. The legacy `GET /api/luma/games` endpoint still uses the browser-only compatibility view `public.browser_games`.
 
 The schema stores achievement unlocks, save slots, currency transactions, analytics events, in-game notifications, Live Ops events, player account links, and leaderboard scores separately for each game. Player account links use existing Supabase Auth users; they do not store credentials or implement a separate sign-in flow.
 

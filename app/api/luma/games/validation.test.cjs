@@ -74,3 +74,50 @@ test('accepts draft updates and keeps sandbox opaque-origin', () => {
     )
     assert.equal(GAME_IFRAME_SANDBOX.includes('allow-same-origin'), false)
 })
+
+test('mobile and desktop need a download link to publish, not to save a draft', () => {
+    for (const platform of ['mobile', 'desktop']) {
+        const input = { ...valid, platform, play_url: null }
+        const draft = validateGameInput({ ...input, status: 'draft' })
+        assert.equal(draft.success, true)
+        assert.equal(draft.data.download_url, null)
+
+        const missing = validateGameInput(input)
+        assert.equal(missing.success, false)
+        assert.ok(missing.errors.download_url)
+
+        const download_url = 'https://downloads.games.dev/releases'
+        const published = validateGameInput({ ...input, download_url })
+        assert.equal(published.success, true)
+        assert.equal(published.data.platform, platform)
+        assert.equal(published.data.play_url, null)
+        assert.equal(published.data.download_url, download_url)
+        assert.equal(
+            validateGameInput({
+                ...input,
+                download_url: 'http://downloads.games.dev',
+            }).success,
+            false
+        )
+        assert.equal(
+            validateGameInput({ ...valid, platform, download_url }).success,
+            false
+        )
+    }
+})
+
+test('browser is the legacy default and cannot use a download link', () => {
+    assert.equal(validateGameInput(valid).data.platform, 'browser')
+    assert.equal(validateGameInput({ ...valid, play_url: null }).success, false)
+    assert.equal(
+        validateGameInput({
+            ...valid,
+            download_url: 'https://downloads.games.dev',
+        }).success,
+        false
+    )
+    assert.equal(
+        validateGameInput({ ...valid, platform: 'console' }).success,
+        false
+    )
+})

@@ -589,7 +589,9 @@ export default function DiscoverAppPage() {
 
             const loadedPlatforms = (
                 (platformResult.data ?? []) as StoreAppPlatform[]
-            ).filter((item) => item.platform === 'Android')
+            ).filter((item) =>
+                ['Android', 'Windows', 'Linux'].includes(item.platform)
+            )
             setPlatforms(loadedPlatforms)
             const listingPlatforms = Array.from(
                 new Set(
@@ -611,13 +613,16 @@ export default function DiscoverAppPage() {
                         'luma-selected-platform'
                     )
                     if (
-                        storedPlatform === 'Android' &&
-                        listingPlatforms.includes('Android')
+                        storedPlatform &&
+                        listingPlatforms.includes(storedPlatform)
                     ) {
                         return storedPlatform
                     }
                 } catch {}
 
+                const detectedPlatform = detectClientPlatform()
+                if (listingPlatforms.includes(detectedPlatform))
+                    return detectedPlatform
                 if (listingPlatforms.includes('Android')) return 'Android'
                 return listingPlatforms[0] ?? null
             })
@@ -729,19 +734,15 @@ export default function DiscoverAppPage() {
                     'luma-selected-platform'
                 )
                 if (
-                    (storedPlatform === 'Android' ||
-                        storedPlatform === 'Linux') &&
+                    storedPlatform &&
                     listingPlatforms.includes(storedPlatform)
                 ) {
                     return storedPlatform
                 }
             } catch {}
 
-            if (
-                clientOs === 'Android' &&
-                listingPlatforms.includes('Android')
-            ) {
-                return 'Android'
+            if (listingPlatforms.includes(clientOs)) {
+                return clientOs
             }
 
             if (listingPlatforms.includes('Android')) return 'Android'
@@ -819,8 +820,20 @@ export default function DiscoverAppPage() {
         activeListing?.shortDescription || app.short_description
     const description = activeListing?.fullDescription || app.description
     const changelog = activeListing?.changelog || app.changelog
-    const downloadablePlatforms = platforms.filter((platform) =>
-        Boolean(platform.download_url)
+    const downloadablePlatforms = platforms.filter(
+        (platform) =>
+            Boolean(platform.download_url) &&
+            (platform.package_type == null ||
+                (platform.platform === 'Android' &&
+                    platform.package_type.toLowerCase() === 'apk') ||
+                (platform.platform === 'Windows' &&
+                    ['exe', 'msi'].includes(
+                        platform.package_type.toLowerCase()
+                    )) ||
+                (platform.platform === 'Linux' &&
+                    ['deb', 'rpm'].includes(
+                        platform.package_type.toLowerCase()
+                    )))
     )
     const preferredDownloadPlatform =
         selectedListingPlatform || (clientOs !== 'Other' ? clientOs : null)
@@ -831,8 +844,9 @@ export default function DiscoverAppPage() {
                   preferredDownloadPlatform.toLowerCase()
           )
         : []
-    const visibleDownloads =
-        matchingDownloads.length > 0 ? matchingDownloads : downloadablePlatforms
+    const visibleDownloads = preferredDownloadPlatform
+        ? matchingDownloads
+        : downloadablePlatforms
     const artifactLabel = (platform: StoreAppPlatform) =>
         platform.platform.toLowerCase() === 'linux'
             ? `Linux ${(platform.package_type || platform.linux_package_base || '').toUpperCase().replace('-BASED', '')}`
@@ -916,12 +930,12 @@ export default function DiscoverAppPage() {
                                 onClick={() => {
                                     setSelectedListingPlatform(platform)
                                     setScreenshotIndex(null)
-                                    if (platform === 'Android') {
+                                    try {
                                         localStorage.setItem(
                                             'luma-selected-platform',
-                                            'Android'
+                                            platform
                                         )
-                                    }
+                                    } catch {}
                                 }}
                                 className={`min-h-11 w-full rounded-xl border px-3 py-2 text-xs font-semibold transition sm:min-h-9 sm:w-auto ${selectedListingPlatform === platform ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-100' : 'border-transparent bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white'}`}
                             >

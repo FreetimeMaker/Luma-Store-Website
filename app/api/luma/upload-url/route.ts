@@ -4,6 +4,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
 const BUCKET = 'luma-apps'
 const ALLOWED = {
     apk: { platform: 'Android', extension: '.apk' },
+    exe: { platform: 'Windows', extension: '.exe' },
+    msi: { platform: 'Windows', extension: '.msi' },
+    deb: { platform: 'Linux', extension: '.deb' },
+    rpm: { platform: 'Linux', extension: '.rpm' },
 } as const
 
 type PackageType = keyof typeof ALLOWED
@@ -44,7 +48,10 @@ export async function POST(request: Request) {
         } | null
 
         const packageType = body?.packageType as PackageType | undefined
-        const config = packageType ? ALLOWED[packageType] : undefined
+        const config =
+            packageType && Object.hasOwn(ALLOWED, packageType)
+                ? ALLOWED[packageType]
+                : undefined
         if (!config || body?.platform !== config.platform) {
             return NextResponse.json(
                 { error: 'Unsupported platform or file type.' },

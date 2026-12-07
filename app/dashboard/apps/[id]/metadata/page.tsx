@@ -18,7 +18,7 @@ type SubmissionStatus =
     | 'Rejected'
     | 'Archived'
 type AppPlatform = 'Android' | 'Windows' | 'Linux'
-type PackageType = 'apk' | 'exe' | 'msi' | 'deb' | 'rpm' | 'appimage'
+type PackageType = 'apk' | 'exe' | 'msi' | 'deb' | 'rpm'
 
 type ListingForm = {
     repoUrl: string
@@ -156,11 +156,7 @@ function parsePlatformArtifacts(
                             ? 'rpm'
                             : 'deb')
             )
-            if (
-                !['apk', 'exe', 'msi', 'deb', 'rpm', 'appimage'].includes(
-                    rawType
-                )
-            )
+            if (!['apk', 'exe', 'msi', 'deb', 'rpm'].includes(rawType))
                 return []
             const packageType = rawType as PackageType
 
@@ -451,7 +447,6 @@ export default function AppMetadataPage() {
         windowsMsiUrl: '',
         linuxDebUrl: '',
         linuxRpmUrl: '',
-        linuxAppImageUrl: '',
         authorName: '',
         authorEmail: '',
         authorWebsite: '',
@@ -589,30 +584,33 @@ export default function AppMetadataPage() {
                 Linux: emptyListing(),
             }
 
-            ;(['Android'] as AppPlatform[]).forEach((platform) => {
-                const artifact = artifacts.find(
-                    (item) => item.platform === platform
-                )
-                nextListings[platform] = {
-                    repoUrl: artifact?.repoUrl || commonRepo,
-                    title: artifact?.metadata.title || row.name || '',
-                    shortDescription:
-                        artifact?.metadata.shortDescription ||
-                        row.short_description ||
-                        '',
-                    fullDescription:
-                        artifact?.metadata.fullDescription ||
-                        row.description ||
-                        '',
-                    changelog:
-                        artifact?.metadata.changelog || row.changelog || '',
-                    screenshotsText: (artifact?.metadata.screenshots.length
-                        ? artifact.metadata.screenshots
-                        : fallbackScreenshots
-                    ).join('\n'),
-                    featureGraphicUrl: artifact?.metadata.featureGraphic || '',
+            ;(['Android', 'Windows', 'Linux'] as AppPlatform[]).forEach(
+                (platform) => {
+                    const artifact = artifacts.find(
+                        (item) => item.platform === platform
+                    )
+                    nextListings[platform] = {
+                        repoUrl: artifact?.repoUrl || commonRepo,
+                        title: artifact?.metadata.title || row.name || '',
+                        shortDescription:
+                            artifact?.metadata.shortDescription ||
+                            row.short_description ||
+                            '',
+                        fullDescription:
+                            artifact?.metadata.fullDescription ||
+                            row.description ||
+                            '',
+                        changelog:
+                            artifact?.metadata.changelog || row.changelog || '',
+                        screenshotsText: (artifact?.metadata.screenshots.length
+                            ? artifact.metadata.screenshots
+                            : fallbackScreenshots
+                        ).join('\n'),
+                        featureGraphicUrl:
+                            artifact?.metadata.featureGraphic || '',
+                    }
                 }
-            })
+            )
 
             const nextForm = {
                 iconUrl: row.icon_url || '',
@@ -659,12 +657,6 @@ export default function AppMetadataPage() {
                         (item) =>
                             item.platform === 'Linux' &&
                             item.packageType === 'rpm'
-                    )?.downloadUrl || '',
-                linuxAppImageUrl:
-                    artifacts.find(
-                        (item) =>
-                            item.platform === 'Linux' &&
-                            item.packageType === 'appimage'
                     )?.downloadUrl || '',
                 authorName: row.author_name || '',
                 authorEmail: row.author_email || '',
@@ -803,12 +795,7 @@ export default function AppMetadataPage() {
                 !form.windowsMsiUrl.trim()
             )
                 throw new Error('Windows requires an EXE or MSI download URL.')
-            if (
-                isLinux &&
-                !form.linuxDebUrl.trim() &&
-                !form.linuxRpmUrl.trim() &&
-                !form.linuxAppImageUrl.trim()
-            )
+            if (isLinux && !form.linuxDebUrl.trim() && !form.linuxRpmUrl.trim())
                 throw new Error('Linux requires a DEB or RPM download URL.')
 
             if (
@@ -1033,9 +1020,9 @@ export default function AppMetadataPage() {
             </div>
         )
 
-    const isAndroid = true
-    const isWindows = false
-    const isLinux = false
+    const isAndroid = form.selectedPlatforms.includes('Android')
+    const isWindows = form.selectedPlatforms.includes('Windows')
+    const isLinux = form.selectedPlatforms.includes('Linux')
     const androidRepo = repoForPlatform('Android')
 
     return (
@@ -1049,8 +1036,9 @@ export default function AppMetadataPage() {
                         App metadata
                     </h1>
                     <p className="mt-2 max-w-3xl text-slate-400">
-                        Android is the only supported platform and its listing
-                        is sourced from Fastlane.
+                        Android uses Fastlane; Windows and Linux use manual
+                        listing metadata. The Android listing is sourced from
+                        Fastlane.
                     </p>
                 </div>
                 <Link
@@ -1210,26 +1198,30 @@ export default function AppMetadataPage() {
                                 Platforms
                             </label>
                             <div className="overflow-hidden ui-panel-muted">
-                                {(['Android'] as AppPlatform[]).map(
-                                    (platform) => (
-                                        <label
-                                            key={platform}
-                                            className="flex cursor-pointer items-center gap-3 border-b border-white/10 px-4 py-3 text-sm text-slate-200 last:border-b-0 hover:bg-white/5"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={form.selectedPlatforms.includes(
-                                                    platform
-                                                )}
-                                                onChange={() =>
-                                                    togglePlatform(platform)
-                                                }
-                                                className="h-4 w-4 accent-indigo-500"
-                                            />
-                                            <span>{platform}</span>
-                                        </label>
-                                    )
-                                )}
+                                {(
+                                    [
+                                        'Android',
+                                        'Windows',
+                                        'Linux',
+                                    ] as AppPlatform[]
+                                ).map((platform) => (
+                                    <label
+                                        key={platform}
+                                        className="flex cursor-pointer items-center gap-3 border-b border-white/10 px-4 py-3 text-sm text-slate-200 last:border-b-0 hover:bg-white/5"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={form.selectedPlatforms.includes(
+                                                platform
+                                            )}
+                                            onChange={() =>
+                                                togglePlatform(platform)
+                                            }
+                                            className="h-4 w-4 accent-indigo-500"
+                                        />
+                                        <span>{platform}</span>
+                                    </label>
+                                ))}
                             </div>
                         </div>
 

@@ -193,8 +193,12 @@ export async function POST(request: Request) {
                 item.metadata && typeof item.metadata === 'object'
                     ? (item.metadata as Record<string, unknown>)
                     : null
-            if (platform !== 'Android' || packageType !== 'apk' || !downloadUrl)
-                return []
+            const validPackageType =
+                (platform === 'Android' && packageType === 'apk') ||
+                (platform === 'Windows' &&
+                    ['exe', 'msi'].includes(packageType)) ||
+                (platform === 'Linux' && ['deb', 'rpm'].includes(packageType))
+            if (!validPackageType || !downloadUrl) return []
             try {
                 const url = new URL(downloadUrl)
                 if (url.protocol !== 'https:' && url.protocol !== 'http:')
@@ -204,17 +208,22 @@ export async function POST(request: Request) {
             }
             return [
                 {
-                    platform: 'Android',
-                    packageType: 'apk',
+                    platform,
+                    packageType,
                     downloadUrl,
                     ...(repoUrl ? { repoUrl } : {}),
                     ...(metadata ? { metadata } : {}),
                 },
             ]
         })
-        if (!isDraft && platforms.length === 0)
+        if (
+            !isDraft &&
+            (platforms.length === 0 || platforms.length !== rawPlatforms.length)
+        )
             return NextResponse.json(
-                { error: 'An Android APK download is required.' },
+                {
+                    error: 'Provide valid HTTP or HTTPS downloads for Android (apk), Windows (exe/msi), or Linux (deb/rpm).',
+                },
                 { status: 400 }
             )
         submission.platforms = platforms

@@ -25,7 +25,7 @@ type PlatformMetadataInput = {
 }
 type PlatformArtifact = {
     platform: AppPlatform
-    packageType: 'apk' | 'exe' | 'deb' | 'rpm' | 'appimage'
+    packageType: 'apk' | 'exe' | 'msi' | 'deb' | 'rpm'
     downloadUrl: string
     repoUrl?: string
     metadata?: Omit<
@@ -346,7 +346,9 @@ function parsePlatformArtifacts(
                           : legacyLinuxBase === 'RPM-based'
                             ? 'rpm'
                             : 'deb')
-            ) as PlatformArtifact['packageType']
+            )
+            if (!['apk', 'exe', 'msi', 'deb', 'rpm'].includes(packageType))
+                return []
             const downloadUrl = String(
                 item.downloadUrl ?? item.download_url ?? ''
             )
@@ -389,7 +391,7 @@ function parsePlatformArtifacts(
             return [
                 {
                     platform,
-                    packageType,
+                    packageType: packageType as PlatformArtifact['packageType'],
                     downloadUrl,
                     ...(repoUrl ? { repoUrl } : {}),
                     ...(metadata ? { metadata } : {}),
@@ -653,7 +655,6 @@ export default function LumaDeveloperPortal() {
     const [windowsDownloadUrl, setWindowsDownloadUrl] = useState('')
     const [linuxDebUrl, setLinuxDebUrl] = useState('')
     const [linuxRpmUrl, setLinuxRpmUrl] = useState('')
-    const [linuxAppImageUrl, setLinuxAppImageUrl] = useState('')
     const [appPackageName, setAppPackageName] = useState('')
     const [appVersionCode, setAppVersionCode] = useState('')
     const [websiteUrl, setWebsiteUrl] = useState('')
@@ -709,10 +710,10 @@ export default function LumaDeveloperPortal() {
     >(null)
     const formTopRef = React.useRef<HTMLFormElement>(null)
 
-    const isAndroid = true
-    const isWindows = false
-    const isLinux = false
-    const manualStoreMetadata = false
+    const isAndroid = appPlatforms.includes('Android')
+    const isWindows = appPlatforms.includes('Windows')
+    const isLinux = appPlatforms.includes('Linux')
+    const manualStoreMetadata = isWindows || isLinux
     const platformDetails = (
         platform: AppPlatform,
         androidOverride: FastlaneMetadata | null = fastlaneMetadata
@@ -763,7 +764,7 @@ export default function LumaDeveloperPortal() {
     const uploadArtifactFile = async (
         file: File,
         platform: AppPlatform,
-        packageType: 'apk' | 'exe' | 'deb' | 'rpm' | 'appimage',
+        packageType: 'apk' | 'exe' | 'msi' | 'deb' | 'rpm',
         setUrl: (value: string) => void
     ) => {
         const uploadKey = `${platform}-${packageType}`
@@ -863,16 +864,6 @@ export default function LumaDeveloperPortal() {
                       platform: 'Linux' as const,
                       packageType: 'rpm' as const,
                       downloadUrl: linuxRpmUrl.trim(),
-                      ...platformDetails('Linux', androidOverride),
-                  },
-              ]
-            : []),
-        ...(isLinux && linuxAppImageUrl.trim()
-            ? [
-                  {
-                      platform: 'Linux' as const,
-                      packageType: 'appimage' as const,
-                      downloadUrl: linuxAppImageUrl.trim(),
                       ...platformDetails('Linux', androidOverride),
                   },
               ]
@@ -1092,7 +1083,6 @@ export default function LumaDeveloperPortal() {
         setWindowsDownloadUrl('')
         setLinuxDebUrl('')
         setLinuxRpmUrl('')
-        setLinuxAppImageUrl('')
         setAppPackageName('')
         setAppVersionCode('')
         setWebsiteUrl('')
@@ -1150,32 +1140,46 @@ export default function LumaDeveloperPortal() {
         setAppIconUrl(app.iconUrl)
         setIconPreviewError(false)
         setAppVersion(app.version)
-        setAppPlatforms(['Android'])
+        setAppPlatforms(
+            app.platforms.length
+                ? Array.from(
+                      new Set(app.platforms.map((item) => item.platform))
+                  )
+                : (['Android', 'Windows', 'Linux'] as AppPlatform[]).filter(
+                      (platform) => platform === app.platform
+                  )
+        )
         setSeparatePlatformRepos(app.separatePlatformRepos)
         setPlatformMetadata((current) => {
             const next = { ...current }
-            ;(['Android'] as AppPlatform[]).forEach((platform) => {
-                const item = app.platforms.find(
-                    (entry) => entry.platform === platform
-                )
-                if (item?.metadata)
-                    next[platform] = {
-                        repoUrl: item.repoUrl || app.repoUrl || app.link || '',
-                        title: item.metadata.title || '',
-                        shortDescription: item.metadata.shortDescription || '',
-                        fullDescription: item.metadata.fullDescription || '',
-                        changelog: item.metadata.changelog || '',
-                        screenshotsText: (item.metadata.screenshots || []).join(
-                            '\\n'
-                        ),
-                        featureGraphicUrl: item.metadata.featureGraphic || '',
-                    }
-                else if (item?.repoUrl)
-                    next[platform] = {
-                        ...next[platform],
-                        repoUrl: item.repoUrl,
-                    }
-            })
+            ;(['Android', 'Windows', 'Linux'] as AppPlatform[]).forEach(
+                (platform) => {
+                    const item = app.platforms.find(
+                        (entry) => entry.platform === platform
+                    )
+                    if (item?.metadata)
+                        next[platform] = {
+                            repoUrl:
+                                item.repoUrl || app.repoUrl || app.link || '',
+                            title: item.metadata.title || '',
+                            shortDescription:
+                                item.metadata.shortDescription || '',
+                            fullDescription:
+                                item.metadata.fullDescription || '',
+                            changelog: item.metadata.changelog || '',
+                            screenshotsText: (
+                                item.metadata.screenshots || []
+                            ).join('\\n'),
+                            featureGraphicUrl:
+                                item.metadata.featureGraphic || '',
+                        }
+                    else if (item?.repoUrl)
+                        next[platform] = {
+                            ...next[platform],
+                            repoUrl: item.repoUrl,
+                        }
+                }
+            )
             return next
         })
         setAndroidDownloadUrl(
@@ -1467,7 +1471,7 @@ export default function LumaDeveloperPortal() {
             } = await supabase.auth.getUser()
             if (!user) throw new Error('Not authenticated')
             if (!appPlatforms.length)
-                throw new Error('Luma Store requires Android.')
+                throw new Error('Select at least one platform.')
             if (isAndroid && !androidDownloadUrl.trim())
                 throw new Error(
                     'Android requires an uploaded APK or a download URL.'
@@ -1476,14 +1480,9 @@ export default function LumaDeveloperPortal() {
                 throw new Error(
                     'Windows requires an uploaded EXE or a download URL.'
                 )
-            if (
-                isLinux &&
-                !linuxDebUrl.trim() &&
-                !linuxRpmUrl.trim() &&
-                !linuxAppImageUrl.trim()
-            )
+            if (isLinux && !linuxDebUrl.trim() && !linuxRpmUrl.trim())
                 throw new Error(
-                    'Linux requires an uploaded .deb/.rpm/AppImage file or a download URL.'
+                    'Linux requires an uploaded .deb/.rpm file or a download URL.'
                 )
             if (!validAndroidMetadata)
                 throw new Error(
@@ -1508,7 +1507,9 @@ export default function LumaDeveloperPortal() {
                 !separatePlatformRepos &&
                 !manualMetadataValid
             )
-                throw new Error('Only Android apps are supported.')
+                throw new Error(
+                    'Complete the manual store metadata for Windows/Linux, including at least one screenshot.'
+                )
             if (separatePlatformRepos) {
                 for (const platform of appPlatforms) {
                     const item = platformMetadata[platform]
@@ -2036,12 +2037,52 @@ export default function LumaDeveloperPortal() {
                                             <label className="mb-2 block text-sm font-medium text-slate-300">
                                                 Platform
                                             </label>
-                                            <div className="rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-sm font-medium text-slate-200">
-                                                Android
+                                            <div className="flex flex-wrap gap-4">
+                                                {(
+                                                    [
+                                                        'Android',
+                                                        'Windows',
+                                                        'Linux',
+                                                    ] as AppPlatform[]
+                                                ).map((platform) => (
+                                                    <label
+                                                        key={platform}
+                                                        className="flex items-center gap-2 text-sm text-slate-200"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={appPlatforms.includes(
+                                                                platform
+                                                            )}
+                                                            onChange={() => {
+                                                                setAppPlatforms(
+                                                                    (
+                                                                        current
+                                                                    ) =>
+                                                                        current.includes(
+                                                                            platform
+                                                                        )
+                                                                            ? current.filter(
+                                                                                  (
+                                                                                      item
+                                                                                  ) =>
+                                                                                      item !==
+                                                                                      platform
+                                                                              )
+                                                                            : [
+                                                                                  ...current,
+                                                                                  platform,
+                                                                              ]
+                                                                )
+                                                                invalidateFastlane()
+                                                            }}
+                                                        />
+                                                        {platform}
+                                                    </label>
+                                                ))}
                                             </div>
                                             <p className="mt-2 text-xs text-slate-500">
-                                                Luma Store accepts Android APK
-                                                apps only.
+                                                Select one or more platforms.
                                             </p>
                                         </div>
                                     </div>
@@ -2950,30 +2991,6 @@ https://.../screenshot2.png"
                                                                     }
                                                                 />
                                                             </div>
-                                                            <div>
-                                                                <label className="mb-2 block text-sm text-slate-300">
-                                                                    Linux
-                                                                    AppImage URL
-                                                                </label>
-                                                                <input
-                                                                    type="url"
-                                                                    value={
-                                                                        linuxAppImageUrl
-                                                                    }
-                                                                    onChange={(
-                                                                        e
-                                                                    ) =>
-                                                                        setLinuxAppImageUrl(
-                                                                            e
-                                                                                .target
-                                                                                .value
-                                                                        )
-                                                                    }
-                                                                    className={
-                                                                        fieldClass
-                                                                    }
-                                                                />
-                                                            </div>
                                                         </>
                                                     )}
                                                 </>
@@ -3147,49 +3164,6 @@ https://.../screenshot2.png"
                                                                         ·{' '}
                                                                         {
                                                                             linuxRpmUrl
-                                                                        }
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                            <div>
-                                                                <label className="mb-2 block text-sm text-slate-300">
-                                                                    Linux
-                                                                    AppImage
-                                                                </label>
-                                                                <input
-                                                                    type="file"
-                                                                    accept=".AppImage,.appimage,application/octet-stream"
-                                                                    disabled={
-                                                                        uploadingArtifact !==
-                                                                        null
-                                                                    }
-                                                                    onChange={(
-                                                                        e
-                                                                    ) => {
-                                                                        const file =
-                                                                            e
-                                                                                .target
-                                                                                .files?.[0]
-                                                                        if (
-                                                                            file
-                                                                        )
-                                                                            void uploadArtifactFile(
-                                                                                file,
-                                                                                'Linux',
-                                                                                'appimage',
-                                                                                setLinuxAppImageUrl
-                                                                            )
-                                                                    }}
-                                                                    className={
-                                                                        fieldClass
-                                                                    }
-                                                                />
-                                                                {linuxAppImageUrl && (
-                                                                    <p className="mt-2 break-all text-xs text-emerald-300">
-                                                                        Uploaded
-                                                                        ·{' '}
-                                                                        {
-                                                                            linuxAppImageUrl
                                                                         }
                                                                     </p>
                                                                 )}

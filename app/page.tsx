@@ -122,6 +122,7 @@ function DiscoverContent() {
     const [category, setCategory] = useState('all')
     const [developer, setDeveloper] = useState('all')
     const [platform, setPlatform] = useState('Android')
+    const [platformReady, setPlatformReady] = useState(false)
     const [sort, setSort] = useState('trending')
     const [metrics, setMetrics] = useState<Record<string, DiscoverMetric>>({})
     const [ratings, setRatings] = useState<Record<string, RatingSummary>>({})
@@ -157,16 +158,29 @@ function DiscoverContent() {
 
     useEffect(() => {
         const detectedPlatform = detectClientPlatform()
-        if (detectedPlatform === 'Android') {
-            setPlatform('Android')
-        }
+        let initialPlatform =
+            detectedPlatform !== 'Other' ? detectedPlatform : 'Android'
+        try {
+            const storedPlatform = localStorage.getItem(
+                'luma-selected-platform'
+            )
+            if (
+                storedPlatform &&
+                ['Android', 'Windows', 'Linux'].includes(storedPlatform)
+            ) {
+                initialPlatform = storedPlatform as typeof initialPlatform
+            }
+        } catch {}
+        setPlatform(initialPlatform)
+        setPlatformReady(true)
     }, [])
 
     useEffect(() => {
-        if (platform === 'Android') {
+        if (!platformReady) return
+        try {
             localStorage.setItem('luma-selected-platform', platform)
-        }
-    }, [platform])
+        } catch {}
+    }, [platform, platformReady])
 
     useEffect(() => {
         try {
@@ -320,15 +334,13 @@ function DiscoverContent() {
         Boolean(search.trim()) ||
         license !== 'all' ||
         category !== 'all' ||
-        developer !== 'all' ||
-        platform !== 'all'
+        developer !== 'all'
 
     function resetFilters() {
         setSearch('')
         setLicense('all')
         setCategory('all')
         setDeveloper('all')
-        setPlatform('Android')
     }
 
     const platformApps = useMemo(
@@ -633,6 +645,23 @@ function DiscoverContent() {
 
     return (
         <div className="store-page mx-auto max-w-[1440px] space-y-8 pb-14 pt-1 sm:space-y-10 sm:pb-20">
+            <div className="flex justify-end">
+                <label className="flex items-center gap-3 text-sm text-slate-400">
+                    Platform
+                    <select
+                        aria-label="Platform"
+                        value={platform}
+                        onChange={(event) => setPlatform(event.target.value)}
+                        className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-white"
+                    >
+                        {['Android', 'Windows', 'Linux'].map((option) => (
+                            <option key={option} value={option}>
+                                {option}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            </div>
             {(developer !== 'all' ||
                 license !== 'all' ||
                 category !== 'all') && (

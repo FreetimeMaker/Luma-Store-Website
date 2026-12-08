@@ -4,5 +4,10 @@
     semi: false,
     singleQuote: true,
     overrides: [{ files: '*.sql', options: { language: postgresql } }],
-    plugins: [prettier-plugin-markdown-compact-tables, prettier-plugin-sql],
+    plugins:
+        [
+            prettier-plugin-markdown-compact-tables,
+            prettier-plugin-sql,
+            prettier-plugin-yaml,
+        ],
 }

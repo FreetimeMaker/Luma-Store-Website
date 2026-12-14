@@ -142,14 +142,6 @@ export default function AuthNav() {
                     <div className="hidden text-[11px] text-slate-500 sm:block"></div>
                 </div>
             </Link>
-
-            <Link
-                href="/games"
-                className="nav-tab md:hidden"
-                aria-label="Browse games"
-            >
-                Games
-            </Link>
             <div className="hidden items-center gap-1 md:flex">
                 <Link
                     href="/"

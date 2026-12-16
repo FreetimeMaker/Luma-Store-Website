@@ -1807,16 +1807,6 @@ export default function LumaDeveloperPortal() {
                 </p>
             </header>
 
-            <Link
-                href="/dashboard/games"
-                className="glass-panel block p-5 transition hover:border-indigo-400/30"
-            >
-                <h2 className="font-semibold text-white">Games</h2>
-                <p className="mt-1 text-sm text-slate-400">
-                    Create, edit and publish browser, mobile, and desktop games.
-                </p>
-            </Link>
-
             <section className="grid gap-4 sm:grid-cols-3">
                 <Link
                     href="/dashboard/analytics"

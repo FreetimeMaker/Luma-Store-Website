@@ -150,15 +150,7 @@ export default function AuthNav() {
                 >
                     Apps
                 </Link>
-                <Link
-                    href="/games"
-                    aria-current={
-                        pathname.startsWith('/games') ? 'page' : undefined
-                    }
-                    className={`nav-tab ${pathname.startsWith('/games') ? 'active' : 'text-slate-400 hover:text-white'}`}
-                >
-                    Games
-                </Link>
+
                 <Link
                     href="/support"
                     aria-current={pathname === '/support' ? 'page' : undefined}

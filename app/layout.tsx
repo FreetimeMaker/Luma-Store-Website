@@ -57,12 +57,7 @@ export default function RootLayout({
                             >
                                 Apps
                             </Link>
-                            <Link
-                                href="/games"
-                                className="transition hover:text-white"
-                            >
-                                Games
-                            </Link>
+
                             <Link
                                 href="/login?next=/dashboard"
                                 className="transition hover:text-white"

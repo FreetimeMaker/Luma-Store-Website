@@ -92,30 +92,6 @@ export default function PrivacyPage() {
 
             <section className="glass-panel p-5 sm:p-8">
                 <h2 className="text-xl font-semibold text-white">
-                    Browser games
-                </h2>
-                <p className="mt-4 text-sm leading-7 text-slate-300">
-                    Browser games are hosted by their developers on external
-                    services. The game is loaded in a sandboxed frame only after
-                    you choose to load it. The external host then receives
-                    connection data such as your IP address and browser
-                    information, and the game's own privacy policy applies to
-                    its processing. Game cover images may be loaded from
-                    external hosts when you browse the games catalog. Loading a
-                    game does not give it access to your Luma Store account or
-                    session. You do not need an account to play public games.
-                </p>
-                <p className="mt-4 text-sm leading-7 text-slate-300">
-                    When a developer publishes a browser game, its title,
-                    description, instructions, category, game URL, optional
-                    cover and source URLs, and associated developer identifier
-                    are public. Drafts remain visible only to their owner
-                    through the store interface.
-                </p>
-            </section>
-
-            <section className="glass-panel p-5 sm:p-8">
-                <h2 className="text-xl font-semibold text-white">
                     Third-party infrastructure
                 </h2>
                 <p className="mt-4 text-sm leading-7 text-slate-300">

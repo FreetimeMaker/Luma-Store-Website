@@ -644,24 +644,38 @@ function DiscoverContent() {
     )
 
     return (
-        <div className="store-page mx-auto max-w-[1440px] space-y-8 pb-14 pt-1 sm:space-y-10 sm:pb-20">
-            <div className="flex justify-end">
-                <label className="flex items-center gap-3 text-sm text-slate-400">
-                    Platform
-                    <select
-                        aria-label="Platform"
-                        value={platform}
-                        onChange={(event) => setPlatform(event.target.value)}
-                        className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-white"
-                    >
-                        {['Android', 'Windows', 'Linux'].map((option) => (
-                            <option key={option} value={option}>
-                                {option}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-            </div>
+        <div className="store-page mx-auto max-w-6xl space-y-8 pb-14 pt-1 sm:pb-20">
+            <header className="glass-panel fdroid-intro grid gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-8">
+                <div>
+                    <p className="ui-eyebrow">Luma Store</p>
+                    <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
+                        Find apps
+                    </h1>
+                    <p className="ui-muted mt-2 max-w-xl">
+                        Explore open-source apps for Android, Windows, and
+                        Linux.
+                    </p>
+                </div>
+                <div>
+                    <label className="flex items-center gap-3 text-sm text-slate-400">
+                        Platform
+                        <select
+                            aria-label="Platform"
+                            value={platform}
+                            onChange={(event) =>
+                                setPlatform(event.target.value)
+                            }
+                            className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-white"
+                        >
+                            {['Android', 'Windows', 'Linux'].map((option) => (
+                                <option key={option} value={option}>
+                                    {option}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+            </header>
             {(developer !== 'all' ||
                 license !== 'all' ||
                 category !== 'all') && (
@@ -781,8 +795,14 @@ function DiscoverContent() {
                         </div>
                     )}
 
-                    <section id="all-apps" className="scroll-mt-24">
-                        <div className="grid gap-x-10 gap-y-2 md:grid-cols-2">
+                    <section
+                        id="all-apps"
+                        className="glass-panel scroll-mt-24 p-4 sm:p-6"
+                    >
+                        <h2 className="mb-3 text-xl font-semibold">
+                            App catalog
+                        </h2>
+                        <div className="divide-y divide-slate-200">
                             {filteredApps.map((app, index) => (
                                 <PlayStoreCard
                                     key={app.id}

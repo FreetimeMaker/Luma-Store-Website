@@ -1,14 +1,30 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { fetchFastlaneIconUrl } from '@/lib/luma/fastlane'
 import {
     detectClientPlatform,
     type ClientPlatform,
 } from '@/lib/client-platform'
+
+const backLinkClass =
+    'inline-flex min-h-10 items-center text-sm font-medium text-indigo-300 transition hover:text-indigo-200'
+
+function BackToApps({ developer }: { developer: string | null }) {
+    const fromDeveloper = useSearchParams().get('from') === 'developer'
+    const href =
+        fromDeveloper && developer
+            ? `/developers/${encodeURIComponent(developer)}`
+            : '/'
+    return (
+        <Link href={href} className={backLinkClass}>
+            ← Back to apps
+        </Link>
+    )
+}
 
 type JsonValue =
     | string
@@ -573,9 +589,15 @@ export default function DiscoverAppPage() {
                 : Promise.resolve({ data: [], error: null })
 
             const versionsPromise = loadedApp.package_name
-                ? supabase.rpc('luma_public_version_history', {
-                      target_package_name: loadedApp.package_name,
-                  })
+                ? supabase
+                      .rpc('luma_public_version_history', {
+                          target_package_name: loadedApp.package_name,
+                      })
+                      .not('published_at', 'is', null)
+                      .order('published_at', { ascending: false })
+                      .order('version_code', { ascending: false })
+                      .order('version', { ascending: false })
+                      .limit(3)
                 : Promise.resolve({ data: [], error: null })
 
             const appCategories = Array.isArray(loadedApp.categories)
@@ -889,12 +911,17 @@ export default function DiscoverAppPage() {
     return (
         <div className="store-page mx-auto max-w-7xl space-y-5 px-3 pb-20 sm:space-y-6 sm:px-4">
             <div className="flex items-center">
-                <Link
-                    href="/"
-                    className="inline-flex min-h-10 items-center text-sm font-medium text-indigo-300 transition hover:text-indigo-200"
+                <Suspense
+                    fallback={
+                        <Link href="/" className={backLinkClass}>
+                            ← Back to apps
+                        </Link>
+                    }
                 >
-                    ← Back to apps
-                </Link>
+                    <BackToApps
+                        developer={app.developer_id || app.developer_name}
+                    />
+                </Suspense>
             </div>
 
             <section className="overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0d131d]/90 p-4 shadow-sm sm:p-6">

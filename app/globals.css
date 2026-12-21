@@ -519,7 +519,146 @@ a:focus-visible {
     background: #101722;
 }
 
-.store-page .ui-panel-muted {
-    border-color: rgba(148, 163, 184, 0.1);
-    background: #0d131d;
+/* Public catalog: light surfaces and the blue navigation of a repository site. */
+.fdroid-header {
+    background: #17578a;
+    color: #fff;
+}
+
+.fdroid-header .nav-tab,
+.fdroid-header .nav-tab.active {
+    border-radius: 0.25rem;
+    color: #fff;
+}
+
+.fdroid-header .nav-tab:hover,
+.fdroid-header .nav-tab.active {
+    background: rgb(255 255 255 / 14%);
+}
+
+.fdroid-header .nav-tab.active::after {
+    background: #fff;
+}
+
+body:has(.store-page) {
+    color-scheme: light;
+    background: #f1f3f5;
+}
+
+body:has(.store-page) .liquid-footer {
+    background: #17578a;
+}
+
+body:has(.store-page) .liquid-footer .text-slate-400 {
+    color: #fff;
+}
+
+.store-page {
+    --surface: #fff;
+    --surface-muted: #f5f7f9;
+    --surface-strong: #e9f1f7;
+    --border: #d6dfe7;
+    --border-strong: #a8bdce;
+    --text: #223142;
+    --text-muted: #42566a;
+    --text-subtle: #526579;
+    --accent-strong: #17639e;
+    --radius-md: 0.25rem;
+    --radius-lg: 0.25rem;
+    --radius-xl: 0.25rem;
+    --shadow-sm: none;
+    color: var(--text);
+}
+
+.store-page .glass-panel,
+.store-page .ui-panel,
+.store-page .ui-panel-muted,
+.store-page .store-empty {
+    border-color: var(--border);
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+}
+
+.store-page .glass-panel.fdroid-intro {
+    border-top: 4px solid var(--accent-strong);
+}
+
+.store-page
+    :is(
+        .ui-title,
+        .text-white,
+        .text-slate-100,
+        .text-slate-200,
+        .text-slate-300
+    ) {
+    color: var(--text);
+}
+
+.store-page :is(.text-slate-400, .text-slate-500) {
+    color: var(--text-muted);
+}
+
+.store-page
+    :is(
+        .ui-eyebrow,
+        .text-indigo-200,
+        .text-indigo-300,
+        .text-indigo-400,
+        .store-chip
+    ) {
+    color: #17578a;
+}
+
+.store-page :is(.text-rose-200, .text-rose-300) {
+    color: #922142;
+}
+
+.store-page
+    :is(
+        .bg-slate-900,
+        [class*='bg-slate-900/'],
+        [class*='bg-[#101722]'],
+        [class*='bg-[#0d131d]']
+    ) {
+    background: var(--surface-muted);
+}
+
+.store-page :is(.glass-input, .ui-input, .store-filter, .store-filter option) {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border-strong);
+}
+
+.store-page .store-filter select {
+    color: var(--text);
+}
+
+.store-page :is(.border-white\/10, .border-white\/5) {
+    border-color: var(--border);
+}
+
+.store-page :is(.glass-action, .ui-button-secondary) {
+    color: #17578a;
+}
+
+.store-page
+    :is(.ui-button-primary, .store-primary, .bg-indigo-500, .bg-indigo-600) {
+    background: var(--accent-strong);
+    color: #fff;
+}
+
+.store-page
+    :is(
+        .ui-button-primary,
+        .store-primary,
+        .bg-indigo-500,
+        .bg-indigo-600
+    ):hover {
+    background: #104b79;
+    color: #fff;
+}
+
+.store-page :is(a, button, select):focus-visible {
+    outline: 2px solid #17639e;
+    outline-offset: 2px;
 }

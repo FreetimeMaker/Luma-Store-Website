@@ -362,7 +362,7 @@ export default function DiscoverDeveloperPage() {
                         return (
                             <Link
                                 key={app.id}
-                                href={`/${encodeURIComponent(app.package_name || app.id)}`}
+                                href={`/${encodeURIComponent(app.package_name || app.id)}?from=developer`}
                                 className="group flex items-center gap-3 rounded-2xl px-1 py-3 transition sm:gap-4 sm:px-2 hover:bg-white/[0.035]"
                             >
                                 {app.icon_url ? (

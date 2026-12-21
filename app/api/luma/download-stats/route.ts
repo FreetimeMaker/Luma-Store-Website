@@ -21,6 +21,7 @@ export async function GET(request: Request) {
             .from('store_apps')
             .select('id,luma_submission_id')
             .eq('developer_id', authData.user.id)
+            .is('archived_at', null)
         if (appsError) throw appsError
         const stats: Record<
             string,

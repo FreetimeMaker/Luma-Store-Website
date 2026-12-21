@@ -55,6 +55,8 @@ type AppSubmission = {
     link: string
     status: SubmissionStatus
     submittedAt: string
+    reviewMessage: string | null
+    statusUpdatedAt: string | null
     category: string
     categories: string[]
     licenseType: string
@@ -92,6 +94,8 @@ type LumaSubmissionRow = {
     link: string | null
     status: SubmissionStatus
     submitted_at: string
+    review_message: string | null
+    status_updated_at: string | null
     category: string
     categories: unknown
     license_type: string | null
@@ -426,6 +430,8 @@ function rowToApp(item: LumaSubmissionRow): AppSubmission {
         link: item.link || '',
         status: item.status,
         submittedAt: item.submitted_at,
+        reviewMessage: item.review_message?.trim() || null,
+        statusUpdatedAt: item.status_updated_at ?? null,
         category: item.category,
         categories: asStringArray(item.categories).length
             ? asStringArray(item.categories)
@@ -1293,6 +1299,16 @@ export default function LumaDeveloperPortal() {
             alert(body.error || 'Action failed.')
             return
         }
+        if (action === 'archive') {
+            const storeId = submissionStoreIds[app.id]
+            if (storeId) {
+                setDownloadStats((current) => {
+                    const next = { ...current }
+                    delete next[storeId]
+                    return next
+                })
+            }
+        }
         setMyApps((items) =>
             action === 'archive'
                 ? items.map((item) =>
@@ -1847,61 +1863,34 @@ export default function LumaDeveloperPortal() {
                         Recent activity
                     </p>
                     <h2 className="mt-1 font-semibold text-white">
-                        What changed
+                        Notifications
                     </h2>
                 </div>
                 <div className="divide-y divide-white/10">
-                    {myApps.slice(0, 6).map((app) => {
-                        const stats = submissionStoreIds[app.id]
-                            ? downloadStats[submissionStoreIds[app.id]]
-                            : undefined
-                        return (
-                            <div
-                                key={app.id}
-                                className="flex items-start justify-between gap-4 px-6 py-4"
-                            >
-                                <div>
-                                    <p className="text-sm font-medium text-white">
-                                        {app.name}
-                                    </p>
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        {app.status === 'Approved'
-                                            ? 'Published in Luma Store'
-                                            : app.status === 'Changes Requested'
-                                              ? 'Changes requested'
-                                              : app.status === 'Rejected'
-                                                ? 'Submission rejected'
-                                                : app.status === 'Pending' ||
-                                                    app.status === 'In Review'
-                                                  ? 'Submission under review'
-                                                  : 'Submission ' +
-                                                    app.status.toLowerCase()}
-                                    </p>
-                                </div>
-                                <div className="text-right">
-                                    <span
-                                        className={`rounded-full border px-2 py-1 text-[11px] ${getStatusColor(app.status)}`}
-                                    >
-                                        {app.status}
-                                    </span>
-                                    {stats && (
-                                        <p className="mt-2 text-xs text-slate-500">
-                                            ↓{' '}
-                                            {Number(
-                                                stats.total || 0
-                                            ).toLocaleString()}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
+                    {myApps
+                        .filter((app) => app.reviewMessage)
+                        .sort(
+                            (a, b) =>
+                                Date.parse(b.statusUpdatedAt ?? b.submittedAt) -
+                                Date.parse(a.statusUpdatedAt ?? a.submittedAt)
                         )
-                    })}
-                    {!loadingApps && myApps.length === 0 && (
-                        <div className="px-6 py-8 text-center text-sm text-slate-500">
-                            Activity will appear here after your first
-                            submission.
-                        </div>
-                    )}
+                        .slice(0, 6)
+                        .map((app) => (
+                            <div key={app.id} className="px-6 py-4">
+                                <p className="text-sm font-medium text-white">
+                                    {app.name}
+                                </p>
+                                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-300">
+                                    {app.reviewMessage}
+                                </p>
+                            </div>
+                        ))}
+                    {!loadingApps &&
+                        !myApps.some((app) => app.reviewMessage) && (
+                            <div className="px-6 py-8 text-center text-sm text-slate-500">
+                                No notifications yet.
+                            </div>
+                        )}
                 </div>
             </section>
 
@@ -1911,8 +1900,8 @@ export default function LumaDeveloperPortal() {
                         Luma Store downloads
                     </h2>
                     <p className="mt-1 text-xs text-slate-500">
-                        Combined across all of your published apps and all
-                        versions. Only files hosted by Luma Store are counted.
+                        Combined across all versions of your active Store apps.
+                        Only files hosted by Luma Store are counted.
                     </p>
                 </div>
                 <div className="p-6">

@@ -69,6 +69,19 @@ type VersionHistoryItem = {
     version_code: number | string | null
     changelog: string | null
     published_at: string | null
+    download_url?: string
+}
+
+function releaseDownloadUrl(value: string | undefined) {
+    if (!value) return null
+    try {
+        const url = new URL(value)
+        return url.protocol === 'https:' && !url.username && !url.password
+            ? url.href
+            : null
+    } catch {
+        return null
+    }
 }
 
 type DeveloperFunding = {
@@ -636,6 +649,9 @@ export default function DiscoverAppPage() {
                 platformCountsPromise,
                 relatedPromise,
                 versionsPromise,
+                supabase.rpc('luma_public_release_downloads', {
+                    target_app_id: loadedApp.id,
+                }),
                 similarPromise,
                 ratingPromise,
             ]).then(
@@ -645,6 +661,7 @@ export default function DiscoverAppPage() {
                     platformCountsResult,
                     relatedResult,
                     versionsResult,
+                    releaseDownloadsResult,
                     similarResult,
                     ratingResponse,
                 ]) => {
@@ -661,8 +678,21 @@ export default function DiscoverAppPage() {
                     setRelatedDeveloperApps(
                         (relatedResult.data ?? []) as RelatedApp[]
                     )
+                    const releases = (versionsResult.data ??
+                        []) as VersionHistoryItem[]
+                    const downloads = (releaseDownloadsResult.data ??
+                        []) as VersionHistoryItem[]
                     setVersionHistory(
-                        (versionsResult.data ?? []) as VersionHistoryItem[]
+                        releases.map((release) => ({
+                            ...release,
+                            download_url: downloads.find(
+                                (item) =>
+                                    item.version === release.version &&
+                                    String(item.version_code) ===
+                                        String(release.version_code) &&
+                                    item.published_at === release.published_at
+                            )?.download_url,
+                        }))
                     )
 
                     const sortedSimilar = (
@@ -1214,41 +1244,66 @@ export default function DiscoverAppPage() {
                             <h2 className="mt-1 text-xl font-semibold text-white">
                                 Version history
                             </h2>
+                            <p className="mt-2 text-sm text-slate-400">
+                                Download links are shown for the three most
+                                recent releases when available. Your device may
+                                block downgrades.
+                            </p>
                             <div className="mt-4 space-y-3">
-                                {versionHistory.map((item, index) => (
-                                    <details
-                                        key={
-                                            String(item.version) +
-                                            '-' +
-                                            String(item.version_code) +
-                                            '-' +
-                                            index
-                                        }
-                                        open={index === 0}
-                                        className="group ui-panel-muted p-4"
-                                    >
-                                        <summary className="flex cursor-pointer list-none flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-                                            <span className="font-semibold text-white">
-                                                {item.version
-                                                    ? 'v' + item.version
-                                                    : 'Version'}
-                                                {index === 0 && (
-                                                    <span className="ml-2 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] text-indigo-200">
-                                                        Latest
-                                                    </span>
-                                                )}
-                                            </span>
-                                            <span className="text-xs text-slate-500">
-                                                {formatDate(item.published_at)}{' '}
-                                                · #{item.version_code ?? '—'}
-                                            </span>
-                                        </summary>
-                                        <p className="mt-3 whitespace-pre-wrap border-t border-white/10 pt-3 text-sm leading-6 text-slate-400">
-                                            {item.changelog ||
-                                                'No changelog provided.'}
-                                        </p>
-                                    </details>
-                                ))}
+                                {versionHistory.map((item, index) => {
+                                    const downloadUrl = releaseDownloadUrl(
+                                        item.download_url
+                                    )
+                                    return (
+                                        <details
+                                            key={
+                                                String(item.version) +
+                                                '-' +
+                                                String(item.version_code) +
+                                                '-' +
+                                                index
+                                            }
+                                            open={index === 0}
+                                            className="group ui-panel-muted p-4"
+                                        >
+                                            <summary className="flex cursor-pointer list-none flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+                                                <span className="font-semibold text-white">
+                                                    {item.version
+                                                        ? 'v' + item.version
+                                                        : 'Version'}
+                                                    {index === 0 && (
+                                                        <span className="ml-2 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] text-indigo-200">
+                                                            Latest
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <span className="text-xs text-slate-500">
+                                                    {formatDate(
+                                                        item.published_at
+                                                    )}{' '}
+                                                    · #
+                                                    {item.version_code ?? '—'}
+                                                </span>
+                                            </summary>
+                                            <p className="mt-3 whitespace-pre-wrap border-t border-white/10 pt-3 text-sm leading-6 text-slate-400">
+                                                {item.changelog ||
+                                                    'No changelog provided.'}
+                                            </p>
+                                            {downloadUrl && (
+                                                <a
+                                                    href={downloadUrl}
+                                                    referrerPolicy="no-referrer"
+                                                    className="ui-button-secondary mt-3 inline-flex"
+                                                >
+                                                    Download{' '}
+                                                    {item.version
+                                                        ? `v${item.version}`
+                                                        : 'this version'}
+                                                </a>
+                                            )}
+                                        </details>
+                                    )
+                                })}
                             </div>
                         </section>
                     )}

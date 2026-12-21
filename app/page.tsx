@@ -802,7 +802,7 @@ function DiscoverContent() {
                         <h2 className="mb-3 text-xl font-semibold">
                             App catalog
                         </h2>
-                        <div className="divide-y divide-slate-200">
+                        <div className="divide-y divide-white/10">
                             {filteredApps.map((app, index) => (
                                 <PlayStoreCard
                                     key={app.id}

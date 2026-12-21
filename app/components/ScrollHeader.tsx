@@ -19,7 +19,7 @@ export default function ScrollHeader() {
     return (
         <header
             className={[
-                'fdroid-header sticky top-0 z-50 w-full px-4 py-3 sm:px-6',
+                'sticky top-0 z-50 w-full bg-[#090d14]/95 px-4 py-3 backdrop-blur-xl sm:px-6',
                 showHeaderLine
                     ? 'border-b border-white/10 shadow-sm shadow-black/20'
                     : 'border-b border-transparent',
